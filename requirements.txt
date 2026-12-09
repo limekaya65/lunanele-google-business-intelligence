@@ -3,7 +3,7 @@ pydantic==2.14.4
 uvicorn[standard]==0.54.0
 google-auth==2.63.1
 requests==2.34.2
-google-cloud-bigquery==3.47.0
+google-cloud-bigquery==3.47.1
 google-analytics-data==0.23.3
 google-api-python-client==2.202.0
 httpx==0.28.1
