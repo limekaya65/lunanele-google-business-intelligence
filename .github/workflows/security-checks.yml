@@ -1,8 +1,10 @@
 name: Repository security checks
 
-# Secret scan on every pull request (only the PR's own commits), and a CycloneDX
+# Secret scan on every pull request and every push to main (only the new commits), and a CycloneDX
 # software inventory (SBOM) of the repository. Same pinned tools as lcis-luna.
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -34,6 +36,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           ignore=()
           [[ -f "$GITHUB_WORKSPACE/.gitleaksignore" ]] && ignore=(--gitleaks-ignore-path "$GITHUB_WORKSPACE/.gitleaksignore")
@@ -41,6 +44,11 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             "$RUNNER_TEMP/gitleaks" git "$GITHUB_WORKSPACE" "${ignore[@]}" \
               --log-opts="$BASE_SHA..$HEAD_SHA" --redact=100 --ignore-gitleaks-allow --no-banner
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && -n "$PUSH_BEFORE" ]] && git -C "$GITHUB_WORKSPACE" cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+            # Push to main: scan only the newly pushed commits. A new branch or a
+            # force push has no usable "before" commit, so it falls through to a full scan.
+            "$RUNNER_TEMP/gitleaks" git "$GITHUB_WORKSPACE" "${ignore[@]}" \
+              --log-opts="$PUSH_BEFORE..$GITHUB_SHA" --redact=100 --ignore-gitleaks-allow --no-banner
           else
             "$RUNNER_TEMP/gitleaks" git "$GITHUB_WORKSPACE" "${ignore[@]}" \
               --log-opts=HEAD --redact=100 --ignore-gitleaks-allow --no-banner
