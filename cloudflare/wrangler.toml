@@ -1,0 +1,37 @@
+# Lunanele Google BI on Cloudflare Workers + Containers (replaces Vercel).
+# The Worker forwards every request to one container running the existing app (Dockerfile).
+# Deploy: GitHub → Actions → deploy-cloudflare → Run workflow (GitHub's runners build the image).
+# The app's settings are Worker secrets: every text secret or variable reaches the container as an
+# environment variable, so set the same names you had on Vercel (see README.md in this folder).
+name = "lunanele-google-bi"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+# Custom domain: added only at switch-over, e.g. routes = [{ pattern = "app.example.com", custom_domain = true }]
+
+[[containers]]
+name = "lunanele-google-bi-app"
+class_name = "AppContainer"
+scheduling_policy = "durable_object"
+max_instances = 1
+
+[containers.images.app]
+dockerfile = "../Dockerfile"
+build_context = ".."
+
+[[durable_objects.bindings]]
+name = "APP"
+class_name = "AppContainer"
+
+[exports.AppContainer]
+type = "durable-object"
+storage = "sqlite"
+container = "lunanele-google-bi-app"
+
+[observability]
+enabled = true
+
+[vars]
+APP_PORT = "8080"
+APP_HEALTH_PATH = "/health"
