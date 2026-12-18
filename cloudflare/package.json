@@ -1,0 +1,15 @@
+{
+  "name": "lunanele-google-bi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lunanele Google BI on Cloudflare: Worker in front of the app's container",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.12",
+    "wrangler": "^4.171.0"
+  }
+}

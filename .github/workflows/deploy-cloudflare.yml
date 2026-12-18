@@ -1,0 +1,43 @@
+# Deploys Lunanele Google BI to Cloudflare (Worker + container), see cloudflare/README.md.
+# Runs only when started by hand (Actions → deploy-cloudflare → Run workflow).
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   "Edit Cloudflare Workers" token template, plus Containers: Edit
+#   CLOUDFLARE_ACCOUNT_ID  833e067b5822807482a29c7c18a8f1a4
+name: deploy-cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check the secrets are set
+        shell: bash
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$missing" ] || { echo "::error::Add these repository secrets:$missing"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test and deploy
+        working-directory: cloudflare
+        run: |
+          npm install --no-audit --no-fund
+          npx vitest run
+          npx wrangler deploy
